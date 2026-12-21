@@ -392,9 +392,9 @@ function rebuildAlerts() {
       if (isNaN(num)) continue;
 
       if (num > max) {
-        newLog.push(`${t.zone} ${z} @ ${h}:00 - ${num}°${unit} (${t.alertMax})`);
+        newLog.push(`${t.zone} ${z} @ ${h}:00 - ${num.toFixed(1)}°${unit} (${t.alertMax})`);
       } else if (num < min) {
-        newLog.push(`${t.zone} ${z} @ ${h}:00 - ${num}°${unit} (${t.alertMin})`);
+        newLog.push(`${t.zone} ${z} @ ${h}:00 - ${num.toFixed(1)}°${unit} (${t.alertMin})`);
       }
     }
   }
