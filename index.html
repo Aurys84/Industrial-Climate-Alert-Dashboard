@@ -95,6 +95,7 @@ const dict = {
     stAlerts: "Riasztások",
     emTitle: "E-mail Címek",
     zone: "Zóna",
+    avg: "Átl",
     alertMin: "ALACSONY",
     alertMax: "MAGAS",
     noData: "Nincs adat",
@@ -116,6 +117,7 @@ const dict = {
     stAlerts: "Alert Log",
     emTitle: "Email Addresses",
     zone: "Zone",
+    avg: "Avg",
     alertMin: "LOW",
     alertMax: "HIGH",
     noData: "No Data",
@@ -137,6 +139,7 @@ const dict = {
     stAlerts: "Alarm-Log",
     emTitle: "E-Mail-Adressen",
     zone: "Zone",
+    avg: "Ø",
     alertMin: "NIEDRIG",
     alertMax: "HOCH",
     noData: "Keine Daten",
@@ -171,10 +174,10 @@ function init() {
   document.getElementById('unitBtn').innerText = '°' + unit;
   renderThresholds();
   renderHeader();
-  renderTable(false);
+  renderTable();
   renderEmails();
   updateStats();
-  updateAlerts();
+  rebuildAlerts();
 }
 
 function changeLang() {
@@ -193,9 +196,9 @@ function changeLang() {
 
   renderThresholds();
   renderHeader();
-  renderTable(false);
+  renderTable();
   updateStats();
-  updateAlerts();
+  rebuildAlerts();
 }
 
 function renderThresholds() {
@@ -217,8 +220,8 @@ function setThreshold(z, type, val) {
   if (isNaN(num)) return;
   thresholds[z][type] = num;
   localStorage.setItem('thresholds', JSON.stringify(thresholds));
-  renderTable(true);
-  updateAlerts();
+  renderTable();
+  rebuildAlerts();
 }
 
 function renderHeader() {
@@ -229,7 +232,7 @@ function renderHeader() {
   row.innerHTML = html;
 }
 
-function renderTable(logNewAlerts = true) {
+function renderTable() {
   const t = dict[lang];
   const tbody = document.getElementById('tbody');
   let html = '';
@@ -246,10 +249,8 @@ function renderTable(logNewAlerts = true) {
       if (!isNaN(num)) {
         if (num > max) {
           cls = 'hot';
-          if (logNewAlerts) checkAlert(z, h, num, 'MAX');
         } else if (num < min) {
           cls = 'cold';
-          if (logNewAlerts) checkAlert(z, h, num, 'MIN');
         }
       }
 
@@ -269,9 +270,9 @@ function saveCell(z, h, val) {
   }
 
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ todayData: todayData, unit: unit }));
-  renderTable(true);
+  renderTable();
   updateStats();
-  updateAlerts();
+  rebuildAlerts();
 }
 
 function switchUnit() {
@@ -300,8 +301,9 @@ function switchUnit() {
 
   renderThresholds();
   renderHeader();
-  renderTable(false);
+  renderTable();
   updateStats();
+  rebuildAlerts();
 }
 
 function saveDay() {
@@ -321,8 +323,8 @@ function deleteToday() {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(ALERT_LOG_KEY);
 
-    renderTable(false);
-    updateAlerts();
+    renderTable();
+    rebuildAlerts();
     updateStats();
     alert(dict[lang].deleted);
   }
@@ -335,7 +337,7 @@ function updateStats() {
   for (let z = 1; z <= zones; z++) {
     let vals = Object.values(todayData[z] || {}).filter(v => v !== '').map(Number).filter(v => !isNaN(v));
     if (vals.length) {
-      html += `<p><b>${t.zone} ${z}:</b> Max ${Math.max(...vals).toFixed(1)}°${unit} | Min ${Math.min(...vals).toFixed(1)}°${unit} | Átl ${(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1)}°${unit}</p>`;
+      html += `<p><b>${t.zone} ${z}:</b> Max ${Math.max(...vals).toFixed(1)}°${unit} | Min ${Math.min(...vals).toFixed(1)}°${unit} | ${t.avg} ${(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1)}°${unit}</p>`;
     } else {
       html += `<p><b>${t.zone} ${z}:</b> ${t.noData}</p>`;
     }
@@ -375,20 +377,31 @@ function getAllVals(z, days, allDays) {
   return vals;
 }
 
-function checkAlert(z, h, val, type) {
+function rebuildAlerts() {
   const t = dict[lang];
-  let msg = `${t.zone} ${z} @ ${h}:00 - ${val}°${unit} (${type === 'MAX' ? t.alertMax : t.alertMin})`;
+  const newLog = [];
 
-  if (!alertLog.includes(msg)) {
-    alertLog.push(msg);
-    localStorage.setItem(ALERT_LOG_KEY, JSON.stringify(alertLog));
+  for (let z = 1; z <= zones; z++) {
+    const min = parseFloat(thresholds[z]?.min ?? 18);
+    const max = parseFloat(thresholds[z]?.max ?? 26);
+
+    for (let h = 0; h < hours; h++) {
+      const val = todayData[z]?.[h];
+      if (val === undefined || val === '') continue;
+      const num = parseFloat(val);
+      if (isNaN(num)) continue;
+
+      if (num > max) {
+        newLog.push(`${t.zone} ${z} @ ${h}:00 - ${num}°${unit} (${t.alertMax})`);
+      } else if (num < min) {
+        newLog.push(`${t.zone} ${z} @ ${h}:00 - ${num}°${unit} (${t.alertMin})`);
+      }
+    }
   }
-}
 
-function updateAlerts() {
-  let log = JSON.parse(localStorage.getItem(ALERT_LOG_KEY) || '[]');
-  alertLog = log;
-  document.getElementById('alertLog').innerHTML = log.map(l => `<div>${l}</div>`).join('');
+  alertLog = newLog;
+  localStorage.setItem(ALERT_LOG_KEY, JSON.stringify(alertLog));
+  document.getElementById('alertLog').innerHTML = alertLog.map(l => `<div>${l}</div>`).join('');
 }
 
 function addEmail() {
@@ -422,21 +435,21 @@ function sendManualEmail() {
     return;
   }
 
+  const t = dict[lang];
   let summary = "";
   for (let z = 1; z <= zones; z++) {
     let vals = Object.values(todayData[z] || {}).filter(v => v !== '').map(Number).filter(v => !isNaN(v));
     if (vals.length) {
-      summary += `${dict[lang].zone} ${z}: Max ${Math.max(...vals).toFixed(1)}°${unit}, Min ${Math.min(...vals).toFixed(1)}°${unit}, Átl: ${(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1)}°${unit}\n`;
+      summary += `${t.zone} ${z}: Max ${Math.max(...vals).toFixed(1)}°${unit}, Min ${Math.min(...vals).toFixed(1)}°${unit}, ${t.avg}: ${(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1)}°${unit}\n`;
     }
   }
 
   let todayStr = getTodayDateString();
-  let subject = dict[lang].mailSubject + todayStr;
-  let body = dict[lang].mailBody + "\n\n" + summary;
+  let subject = t.mailSubject + todayStr;
+  let body = t.mailBody + "\n\n" + summary;
 
-  let log = JSON.parse(localStorage.getItem(ALERT_LOG_KEY) || '[]');
-  if (log.length > 0) {
-    body += "\n\n" + dict[lang].stAlerts + ":\n" + log.join("\n");
+  if (alertLog.length > 0) {
+    body += "\n\n" + t.stAlerts + ":\n" + alertLog.join("\n");
   }
 
   let mailtoLink = `mailto:${emails.join(',')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
