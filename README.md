@@ -2,43 +2,26 @@
 
 # Industrial Climate Alert Dashboard
 
-### 🌐 Webes verzió v2.0 - Kattints és indul
-👉 https://Aurys84.github.io/Industrial-Climate-Alert-Dashboard/
+**[HU]** 3 nyelvű (HU/EN/DE), 5 zónás ipari klíma- és hőmérséklet-monitorozó rendszer — könnyűsúlyú böngészős/PWA felülettel (`index.html`) és Python/Tkinter asztali verzióval (`main.py`).  
+**[EN]** A 3-language (HU/EN/DE), 5-zone industrial climate monitoring dashboard with a lightweight browser/PWA interface (`index.html`) and a Python/Tkinter desktop version (`main.py`).
 
-### 💻Tkinter verzió v4.0
-Futtatás: `python main.py`
-Termuxhoz: lásd lejjebb
+* **Live Demo (Web):** https://aurys84.github.io/Industrial-Climate-Alert-Dashboard/
+* **Státusz / Status:** Publikus demó és prototípus (36 deployment) / Public demo & prototype (36 deployments)
 
 ---
 
-## Használat
-1. Nyisd meg a fenti linket böngészőben
-2. Írd be a hőmérsékleteket 5 zónára, 24 órára
-3. C/F gomb: váltás Celsius/Fahrenheit
-4. Statisztika: alul automatikusan számol max/min/átlag
-5. Nap törlése: gomb + megerősítés
-6. Adat mentés: automatikus, böngésző bezárása után is megmarad
+## 🇭🇺 Főbb funkciók és használat (HU)
 
-## Hőségriadó
-Megadott küszöbértékeknél riaszt
-As summer approaches, rising temperatures bring new operational challenges for many facilities. For those without automated digital monitoring, keeping track of climate data can become a stressful, manual burden. We’ve designed a solution to help businesses of any size regain control—no expensive IoT infrastructure required.
+### 1. Webes / PWA verzió (`index.html`, `script.js`, `Style.css`, `manifest.json`)
+* Nyisd meg a fenti **Live Demo** linket bármelyik modern böngészőben.
+* **5 zóna / 24 órás mátrix:** hőmérsékleti adatok rögzítése és kezelése 1 tizedesjegy pontossággal.
+* **C/F váltás:** azonnali átváltás Celsius és Fahrenheit között.
+* **Automatikus statisztika:** napi/heti/havi összesítők (min / max / átlag).
+* **Nap törlése:** megerősítéssel védett visszaállítás.
+* **Automatikus mentés:** az adatok a böngésző bezárása után is megmaradnak.
 
-Title: Industrial Climate Alert Dashboard v4.0 – Efficient Real-Time Monitoring for Facilities
+### 2. Python / Tkinter asztali verzió (`main.py`)
+* Futtatás:
+  ```bash
+  python main.py
 
-Description:
-In many industrial environments, the lack of expensive, complex IoT infrastructure often leaves temperature monitoring as a manual, time-consuming task. We’ve developed the Industrial Climate Alert Dashboard (v4.0) – a lightweight, web-based solution designed to bridge this gap.
-
-Key Features:
-* Real-Time Monitoring: Track climate data across multiple zones instantly.
-* Automated Alerting: Configurable min/max thresholds with automated email notifications for immediate corrective action.
-* Operational Intelligence: Built-in daily, weekly, and monthly statistics for better resource management.
-* Multilingual Support: Full interface localization in Hungarian, English, and German.
-* Unit Flexibility: Seamless switching between Celsius and Fahrenheit.
-* Seamless Integration: Fully browser-based, optimized for Outlook and other mail clients, ensuring zero setup time for end-users.
-
-This tool empowers small teams to maintain industrial standards with minimal overhead. Simple, efficient, and data-driven.
-
-Access the dashboard here:
-https://aurys84.github.io/Industrial-Climate-Alert-Dashboard/
-
-#IndustrialClimate #MonitoringSolutions #Efficiency #WebDev #ProcessAutomation #DataDriven #IIoT #SummerReady
