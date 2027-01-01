@@ -78,7 +78,7 @@
 <div class="email-box">
   <h3 id="emTitle" style="color:#ffb347; margin-top:0">E-mail Címek</h3>
   <input type="email" id="newEmail" placeholder="email@pelda.hu">
-  <button onclick="addEmail()" style="padding: 8px 12px; font-size: 12px;">+ Hozzáadás</button>
+  <button id="btnAddEmail" onclick="addEmail()" style="padding: 8px 12px; font-size: 12px;">+ Hozzáadás</button>
   <div id="emailList" class="email-list"></div>
 </div>
 
@@ -89,6 +89,8 @@ const dict = {
     btnSave: "💾 Mentés",
     btnDel: "🗑️ Törlés",
     btnEmail: "📧 EMAIL KÜLDÉS",
+    btnAddEmail: "+ Hozzáadás",
+    emailPlaceholder: "email@pelda.hu",
     stToday: "Ma - Statisztika",
     stWeek: "Hét - Statisztika",
     stMonth: "Hónap - Statisztika",
@@ -111,6 +113,8 @@ const dict = {
     btnSave: "💾 Save",
     btnDel: "🗑️ Delete",
     btnEmail: "📧 SEND EMAIL",
+    btnAddEmail: "+ Add",
+    emailPlaceholder: "email@example.com",
     stToday: "Today - Stats",
     stWeek: "Week - Stats",
     stMonth: "Month - Stats",
@@ -133,6 +137,8 @@ const dict = {
     btnSave: "💾 Speichern",
     btnDel: "🗑️ Löschen",
     btnEmail: "📧 EMAIL SENDEN",
+    btnAddEmail: "+ Hinzufügen",
+    emailPlaceholder: "email@beispiel.de",
     stToday: "Heute - Statistik",
     stWeek: "Woche - Statistik",
     stMonth: "Monat - Statistik",
@@ -165,8 +171,21 @@ const hours = 24;
 const STORAGE_KEY = 'climate_dashboard_data';
 const ALERT_LOG_KEY = 'climate_alert_log_v2';
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function getTodayDateString() {
-  return new Date().toISOString().split('T')[0];
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 function init() {
@@ -188,6 +207,8 @@ function changeLang() {
   document.getElementById('btnSave').innerText = t.btnSave;
   document.getElementById('btnDel').innerText = t.btnDel;
   document.getElementById('btnEmail').innerText = t.btnEmail;
+  document.getElementById('btnAddEmail').innerText = t.btnAddEmail;
+  document.getElementById('newEmail').placeholder = t.emailPlaceholder;
   document.getElementById('stToday').innerText = t.stToday;
   document.getElementById('stWeek').innerText = t.stWeek;
   document.getElementById('stMonth').innerText = t.stMonth;
@@ -275,23 +296,37 @@ function saveCell(z, h, val) {
   rebuildAlerts();
 }
 
-function switchUnit() {
-  const convert = unit === 'C' ? (c => c * 9 / 5 + 32) : (f => (f - 32) * 5 / 9);
-
+function convertDayObject(dayObj, convert) {
   for (let z = 1; z <= zones; z++) {
+    if (!dayObj[z]) continue;
     for (let h = 0; h < hours; h++) {
-      if (todayData[z]?.[h] !== undefined && todayData[z]?.[h] !== '') {
-        let num = parseFloat(todayData[z][h]);
+      if (dayObj[z][h] !== undefined && dayObj[z][h] !== '') {
+        const num = parseFloat(dayObj[z][h]);
         if (!isNaN(num)) {
-          todayData[z][h] = convert(num).toFixed(1);
+          dayObj[z][h] = convert(num).toFixed(1);
         }
       }
     }
+  }
+}
+
+function switchUnit() {
+  const convert = unit === 'C' ? (c => c * 9 / 5 + 32) : (f => (f - 32) * 5 / 9);
+
+  convertDayObject(todayData, convert);
+
+  for (let z = 1; z <= zones; z++) {
     if (thresholds[z]) {
       thresholds[z].min = parseFloat(convert(parseFloat(thresholds[z].min)).toFixed(1));
       thresholds[z].max = parseFloat(convert(parseFloat(thresholds[z].max)).toFixed(1));
     }
   }
+
+  const allDays = JSON.parse(localStorage.getItem('allDays') || '{}');
+  Object.keys(allDays).forEach(dateKey => {
+    convertDayObject(allDays[dateKey], convert);
+  });
+  localStorage.setItem('allDays', JSON.stringify(allDays));
 
   unit = unit === 'C' ? 'F' : 'C';
   document.getElementById('unitBtn').innerText = '°' + unit;
@@ -353,10 +388,10 @@ function updateStats() {
     let weekVals = getAllVals(z, weekDays, allDays);
     let monthVals = getAllVals(z, monthDays, allDays);
     weekHtml += weekVals.length
-      ? `<p><b>${t.zone} ${z}:</b> Max ${Math.max(...weekVals).toFixed(1)}° | Min ${Math.min(...weekVals).toFixed(1)}°</p>`
+      ? `<p><b>${t.zone} ${z}:</b> Max ${Math.max(...weekVals).toFixed(1)}°${unit} | Min ${Math.min(...weekVals).toFixed(1)}°${unit}</p>`
       : `<p><b>${t.zone} ${z}:</b> ${t.noData}</p>`;
     monthHtml += monthVals.length
-      ? `<p><b>${t.zone} ${z}:</b> Max ${Math.max(...monthVals).toFixed(1)}° | Min ${Math.min(...monthVals).toFixed(1)}°</p>`
+      ? `<p><b>${t.zone} ${z}:</b> Max ${Math.max(...monthVals).toFixed(1)}°${unit} | Min ${Math.min(...monthVals).toFixed(1)}°${unit}</p>`
       : `<p><b>${t.zone} ${z}:</b> ${t.noData}</p>`;
   }
   document.getElementById('weekStats').innerHTML = weekHtml;
@@ -401,7 +436,7 @@ function rebuildAlerts() {
 
   alertLog = newLog;
   localStorage.setItem(ALERT_LOG_KEY, JSON.stringify(alertLog));
-  document.getElementById('alertLog').innerHTML = alertLog.map(l => `<div>${l}</div>`).join('');
+  document.getElementById('alertLog').innerHTML = alertLog.map(l => `<div>${escapeHtml(l)}</div>`).join('');
 }
 
 function addEmail() {
@@ -417,14 +452,14 @@ function addEmail() {
 
 function renderEmails() {
   let html = '';
-  emails.forEach(email => {
-    html += `<div class="email-tag">${email} <span onclick="removeEmail('${email}')">X</span></div>`;
+  emails.forEach((email, idx) => {
+    html += `<div class="email-tag">${escapeHtml(email)} <span onclick="removeEmail(${idx})">X</span></div>`;
   });
   document.getElementById('emailList').innerHTML = html;
 }
 
-function removeEmail(email) {
-  emails = emails.filter(e => e !== email);
+function removeEmail(idx) {
+  emails.splice(idx, 1);
   localStorage.setItem('emails', JSON.stringify(emails));
   renderEmails();
 }
